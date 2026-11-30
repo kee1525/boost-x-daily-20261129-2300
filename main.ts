@@ -31,7 +31,8 @@ function main(): void {
     console.error(`POSTS.json could not be read from ${source}: ${(err as Error).message}`);
     process.exit(1);
   }
-  // Validate that it is a JSON object with a posts array before copying it on.
+  // Validate the entry's shape before copying it on: a posts array of 1 to 4
+  // x.com status addresses, one per pool post, as the bounty allows.
   const parsed: unknown = JSON.parse(text);
   if (
     typeof parsed !== "object" ||
@@ -40,6 +41,20 @@ function main(): void {
   ) {
     console.error(`POSTS.json in ${source} is not an object with a posts array`);
     process.exit(1);
+  }
+  const posts = (parsed as { posts: unknown[] }).posts;
+  const postUrl = /^https:\/\/x\.com\/[^/]+\/status\/\d+$/;
+  if (posts.length < 1 || posts.length > 4) {
+    console.error(`POSTS.json in ${source} must name 1 to 4 posts, found ${posts.length}`);
+    process.exit(1);
+  }
+  for (const post of posts) {
+    if (typeof post !== "string" || !postUrl.test(post)) {
+      console.error(
+        `POSTS.json in ${source} has a post that is not an x.com status address: ${String(post)}`,
+      );
+      process.exit(1);
+    }
   }
   writeFileSync(target, text, "utf8");
 }
